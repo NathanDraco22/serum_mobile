@@ -220,7 +220,7 @@ class PriceDiscrepancyTable extends StatelessWidget {
             ...discounts.map((discount) {
               final badgeLabel = discount.isPercentage
                   ? '${discount.value.toStringAsFixed(discount.value.truncateToDouble() == discount.value ? 0 : 1)}%'
-                  : '\$${(discount.value).toStringAsFixed(2)}';
+                  : NumberFormatter.currencyFormat.format(discount.value);
 
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),

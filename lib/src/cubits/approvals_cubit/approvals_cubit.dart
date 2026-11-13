@@ -124,7 +124,7 @@ class ApprovalsCubit extends Cubit<ApprovalsState> {
     ));
 
     try {
-      await ordersRepository.deleteOrderById(orderId);
+      await ordersRepository.deleteOrderById(orderId, reason: reason);
 
       // Eliminar de la lista local de inmediato para respuesta táctil instantánea
       final updatedList =

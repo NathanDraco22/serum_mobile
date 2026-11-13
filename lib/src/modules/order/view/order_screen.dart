@@ -35,7 +35,7 @@ class _OrderViewState extends State<_OrderView> {
   final List<({String label, String? status})> _filters = const [
     (label: 'Todas', status: null),
     (label: 'Completadas', status: 'completed'),
-    (label: 'En Proceso', status: 'in_process'),
+    (label: 'En revisión', status: 'in_review'),
     (label: 'Pendientes', status: 'pending'),
     (label: 'Retenidas', status: 'blocked'),
   ];

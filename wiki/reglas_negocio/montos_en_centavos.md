@@ -30,23 +30,28 @@ En todo el ecosistema **Serum LIS**, incluyendo la aplicación móvil **Serum Mo
 
 ## 🛠️ 3. Formateo y Visualización en UI
 
-La transformación a formato decimal con signo de moneda se realiza **únicamente en la capa de presentación**, empleando formateadores centralizados ubicados en `lib/src/tools/formatters/`:
+La transformación a formato decimal con signo de moneda se realiza **únicamente en la capa de presentación**, empleando el formatter centralizado de `serum_business`:
 
 ```dart
-// Función estándar de formateo en Serum Mobile
-String formatCentsToCurrency(int cents, {String currencySymbol = '\$'}) {
-  final amount = cents / 100.0;
-  return NumberFormat.currency(
-    symbol: currencySymbol,
-    decimalDigits: 2,
-  ).format(amount);
+// El símbolo lo resuelve el AppSettingsCubit global.
+String formatCentsToCurrency(int cents, {String? currencySymbol}) {
+  return NumberFormatter.convertToMoneyLike(cents, symbol: currencySymbol);
 }
 ```
 
-### Ejemplos de Salida:
-- `145000` ➔ `"\$1,450.00"`
-- `50` ➔ `"\$0.50"`
-- `-25000` ➔ `"-\$250.00"`
+La moneda vigente se carga desde `GET /api/v1/app-settings/current` en
+`AppSettingsCubit` y se registra con
+`NumberFormatter.configureCurrencyResolver(() => currency)`. Si todavía no
+hay configuración cargada, el fallback es `NIO` (`C$`).
+
+### Ejemplos de Salida (con moneda NIO):
+- `145000` ➔ `"C$1,450.00"`
+- `50` ➔ `"C$0.50"`
+- `-25000` ➔ `"-C$250.00"`
+
+> **Semántica:** la moneda es solo de presentación. Cambiarla en la app de
+> escritorio no convierte los montos históricos. Ver
+> [Formatter Global con Resolver Inyectado](/wiki/convenciones/global-formatter-resolver.md).
 
 ---
 

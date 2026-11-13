@@ -1,38 +1,24 @@
-import 'package:intl/intl.dart';
+import 'package:serum_business/serum_business.dart';
 
 /// Formatea una cantidad en centavos enteros (`int`) a formato de moneda con símbolo.
 ///
+/// El símbolo se toma del resolver global registrado por `AppSettingsCubit`.
+/// Si no hay configuración cargada, `NumberFormatter` usa NIO (`C$`).
+///
 /// Ejemplo:
-/// - `formatCentsToCurrency(15050)` -> `"$150.50"`
-/// - `formatCentsToCurrency(0)` -> `"$0.00"`
-/// - `formatCentsToCurrency(-2500)` -> `"-$25.00"`
-String formatCentsToCurrency(int cents, {String currencySymbol = '\$'}) {
-  final amount = cents / 100.0;
-  return NumberFormat.currency(
-    symbol: currencySymbol,
-    decimalDigits: 2,
-  ).format(amount);
+/// - `formatCentsToCurrency(15050)` -> `"C$150.50"`
+/// - `formatCentsToCurrency(0)` -> `"C$0.00"`
+/// - `formatCentsToCurrency(-2500)` -> `"-C$25.00"`
+String formatCentsToCurrency(int cents, {String? currencySymbol}) {
+  return NumberFormatter.convertToMoneyLike(cents, symbol: currencySymbol);
 }
 
 /// Formatea una cantidad en centavos enteros (`int`) con signo explícito (`+` o `-`).
-///
-/// Ejemplo:
-/// - `formatCentsSigned(15000)` -> `"+$150.00"`
-/// - `formatCentsSigned(-15000)` -> `"-$150.00"`
-/// - `formatCentsSigned(0)` -> `"$0.00"`
-String formatCentsSigned(int cents, {String currencySymbol = '\$'}) {
-  if (cents > 0) return '+${formatCentsToCurrency(cents, currencySymbol: currencySymbol)}';
-  return formatCentsToCurrency(cents, currencySymbol: currencySymbol);
+String formatCentsSigned(int cents, {String? currencySymbol}) {
+  return NumberFormatter.convertToMoneyLikeSigned(cents, symbol: currencySymbol);
 }
 
-/// Formatea una cantidad en centavos enteros (`int`) a formato compacto para gráficos o badges reducidos.
-///
-/// Ejemplo:
-/// - `formatCentsToCompact(150000)` -> `"$1.5K"`
-String formatCentsToCompact(int cents, {String currencySymbol = '\$'}) {
-  final amount = cents / 100.0;
-  return NumberFormat.compactCurrency(
-    symbol: currencySymbol,
-    decimalDigits: 1,
-  ).format(amount);
+/// Formatea una cantidad en centavos a formato compacto para gráficos o badges.
+String formatCentsToCompact(int cents, {String? currencySymbol}) {
+  return NumberFormatter.convertToMoneyLikeCompact(cents, symbol: currencySymbol);
 }

@@ -7,12 +7,14 @@ class UserBranchSelector extends StatelessWidget {
   final List<BranchInDb> branches;
   final Set<String> selectedBranchIds;
   final ValueChanged<Set<String>> onChanged;
+  final bool hasError;
 
   const UserBranchSelector({
     super.key,
     required this.branches,
     required this.selectedBranchIds,
     required this.onChanged,
+    this.hasError = false,
   });
 
   @override
@@ -26,7 +28,9 @@ class UserBranchSelector extends StatelessWidget {
           'Sucursales Autorizadas',
           style: theme.textTheme.labelMedium?.copyWith(
             fontWeight: FontWeight.w700,
-            color: ColorPalette.onSurfaceVariant,
+            color: hasError && selectedBranchIds.isEmpty
+                ? ColorPalette.error
+                : ColorPalette.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 6),
@@ -44,7 +48,7 @@ class UserBranchSelector extends StatelessWidget {
             children: branches.map((b) {
               final isSelected = selectedBranchIds.contains(b.id);
               return FilterChip(
-                label: Text(b.name),
+                label: Text(b.displayName),
                 selected: isSelected,
                 onSelected: (selected) {
                   final updated = Set<String>.from(selectedBranchIds);
@@ -57,6 +61,29 @@ class UserBranchSelector extends StatelessWidget {
                 },
               );
             }).toList(),
+          ),
+        ],
+        if (hasError && selectedBranchIds.isEmpty) ...[
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 15,
+                color: ColorPalette.error,
+              ),
+              const SizedBox(width: 5),
+              Expanded(
+                child: Text(
+                  'Selecciona al menos una sucursal para el colaborador.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: ColorPalette.error,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ],

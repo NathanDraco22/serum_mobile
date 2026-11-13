@@ -182,7 +182,7 @@ class BranchSelectorModal extends StatelessWidget {
                                           CrossAxisAlignment.start,
                                       children: [
                                         Text(
-                                          branch.name,
+                                          branch.displayName,
                                           style: theme.textTheme.titleSmall
                                               ?.copyWith(
                                             fontWeight: isSelected

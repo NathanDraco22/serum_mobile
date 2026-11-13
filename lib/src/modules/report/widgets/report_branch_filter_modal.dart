@@ -121,7 +121,7 @@ class ReportBranchFilterModal extends StatelessWidget {
                     ...branches.map((branch) {
                       return _buildBranchOption(
                         context: context,
-                        title: branch.name,
+                        title: branch.displayName,
                         subtitle: branch.address.isNotEmpty
                             ? branch.address
                             : 'Sede operativa',

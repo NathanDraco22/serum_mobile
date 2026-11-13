@@ -3,7 +3,7 @@ type: module
 title: Módulo — Arqueos y Monitor de Turnos de Caja
 description: Especificación del monitoreo en vivo de turnos de caja (CashShift) en todas las sedes, balances por método de pago y detección de discrepancias de cierre.
 tags: [cash_shift, cash_registers, balances, discrepancies, pos, audit]
-timestamp: 2026-10-21T16:25:00Z
+timestamp: 2026-11-10T12:00:00Z
 ---
 
 # 💰 Arqueos y Monitor de Turnos de Caja
@@ -47,7 +47,7 @@ serum_mobile/lib/
 ## 💳 3. Componentes de la Tarjeta de Turno (`ShiftBreakdownCard`)
 
 Cada tarjeta de turno de caja presenta:
-1. **Identificación:** Nombre de la caja registradora, sucursal a la que pertenece y nombre del cajero responsable.
+1. **Identificación:** Nombre de la caja registradora, sucursal a la que pertenece (con su ciudad/localidad mediante `BranchInDb.displayName`) y nombre del cajero responsable. Si la sede no está cargada en la sesión, se conserva el nombre histórico del turno.
 2. **Estado del Turno:**
    - `OPEN`: Badge verde con tiempo transcurrido desde la apertura.
    - `CLOSED`: Badge gris con fecha/hora de cierre.

@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:serum_business/serum_business.dart';
 import 'package:serum_mobile/config/app_serum_config.dart';
 import 'package:serum_mobile/src/core/app_config_manager.dart';
+import 'package:serum_mobile/src/cubits/app_settings_cubit/app_settings_cubit.dart';
 
 part 'app_session_state.dart';
 
@@ -12,16 +13,34 @@ class AppSessionCubit extends Cubit<AppSessionState> {
   final BranchesRepository branchesRepository;
   final UsersRepository usersRepository;
   final ServinRepository servinRepository;
+  final AppSettingsCubit? appSettingsCubit;
+  Timer? _tokenRefreshTimer;
 
   AppSessionCubit({
     required this.authRepository,
     required this.branchesRepository,
     required this.usersRepository,
     required this.servinRepository,
+    this.appSettingsCubit,
   }) : super(const AppSessionState());
 
   UserInDb? get currentUser => state.currentUser;
   BranchInDb? get currentBranch => state.currentBranch;
+  String get currentBranchDisplayName =>
+      state.currentBranch?.displayName ?? 'Sede Principal';
+
+  /// Nombre visible de una sucursal resuelto desde el catálogo de la sesión.
+  /// Si la sede no está cargada, conserva el nombre histórico recibido.
+  String displayNameForBranch(String branchId, {String? fallbackName}) {
+    for (final branch in state.branches) {
+      if (branch.id == branchId) return branch.displayName;
+    }
+    if (fallbackName != null && fallbackName.trim().isNotEmpty) {
+      return fallbackName;
+    }
+    return branchId.isNotEmpty ? branchId : 'Sede Principal';
+  }
+
   Servin? get servin => state.servin;
   bool get hasMultipleBranches => state.hasMultipleBranches;
   bool get isRootUser => state.isRootUser;
@@ -182,6 +201,14 @@ class AppSessionCubit extends Cubit<AppSessionState> {
         AppSerumConfig().setBranchId(defaultBranch.id);
       }
 
+      // Cargar la moneda global antes de publicar la sesión autenticada.
+      final settingsCubit = appSettingsCubit;
+      if (settingsCubit != null) {
+        await settingsCubit
+            .loadSettings()
+            .timeout(const Duration(seconds: 5), onTimeout: () {});
+      }
+
       emit(state.copyWith(
         status: AppSessionStatus.authenticated,
         currentUser: user,
@@ -190,6 +217,7 @@ class AppSessionCubit extends Cubit<AppSessionState> {
         servin: activeServin,
         clearError: true,
       ));
+      _startTokenRefreshTimer();
     } catch (e) {
       final currentServin = await servinRepository.getCurrentServinFromLocal();
       emit(state.copyWith(
@@ -286,6 +314,14 @@ class AppSessionCubit extends Cubit<AppSessionState> {
         AppSerumConfig().setBranchId(defaultBranch.id);
       }
 
+      // Cargar la moneda global antes de publicar la sesión autenticada.
+      final settingsCubit = appSettingsCubit;
+      if (settingsCubit != null) {
+        await settingsCubit
+            .loadSettings()
+            .timeout(const Duration(seconds: 5), onTimeout: () {});
+      }
+
       emit(state.copyWith(
         status: AppSessionStatus.authenticated,
         currentUser: user,
@@ -295,6 +331,7 @@ class AppSessionCubit extends Cubit<AppSessionState> {
         clearError: true,
       ));
 
+      _startTokenRefreshTimer();
       return true;
     } catch (e) {
       final currentServin = await servinRepository.getCurrentServinFromLocal();
@@ -321,12 +358,14 @@ class AppSessionCubit extends Cubit<AppSessionState> {
 
   /// Desvincula la instancia localmente y limpia la sesión completa para reconfigurar la app móvil.
   Future<void> exitBusiness() async {
+    _tokenRefreshTimer?.cancel();
     await servinRepository.clearCurrentServin();
     await authRepository.logout();
     await AppConfigManager().clearSelectedBranchId();
     AppSerumConfig().authToken = '';
     AppSerumConfig().setBranchId(null);
     AppSerumConfig().setServinNickname(null);
+    appSettingsCubit?.reset();
 
     emit(const AppSessionState(status: AppSessionStatus.unactivated));
   }
@@ -360,19 +399,114 @@ class AppSessionCubit extends Cubit<AppSessionState> {
     } catch (_) {}
   }
 
+  /// Recarga los datos del usuario autenticado y recalcula sus sucursales.
+  ///
+  /// Si la cuenta fue desactivada, eliminada o quedó con un nivel de acceso
+  /// insuficiente, cierra la sesión y notifica el motivo.
+  Future<void> refreshCurrentUser() async {
+    final current = state.currentUser;
+    if (current == null) return;
+
+    try {
+      final user = await usersRepository.getUserById(current.id);
+      if (user == null || !user.isActive || user.isDeleted) {
+        await logout();
+        emit(state.copyWith(
+          errorMessage: 'La cuenta ha sido desactivada o eliminada.',
+        ));
+        return;
+      }
+
+      if (user.accessLevel <= 3) {
+        _tokenRefreshTimer?.cancel();
+        try {
+          await authRepository.logout();
+        } catch (_) {}
+        AppSerumConfig().authToken = '';
+        AppSerumConfig().setBranchId(null);
+        appSettingsCubit?.reset();
+        emit(state.copyWith(
+          status: AppSessionStatus.insufficientPermissions,
+          clearUser: true,
+          clearBranch: true,
+          errorMessage:
+              'Tu nivel de acceso ya no permite usar Serum Mobile. Usa la versión de escritorio.',
+        ));
+        return;
+      }
+
+      List<BranchInDb> allBranches = [];
+      try {
+        allBranches = await branchesRepository.getAllBranches();
+      } catch (_) {
+        allBranches = branchesRepository.branches;
+      }
+
+      final allowedBranches = _resolveAllowedBranches(user, allBranches);
+      BranchInDb? nextBranch = state.currentBranch;
+      final currentBranchId = state.currentBranch?.id;
+      final currentStillAllowed =
+          currentBranchId != null &&
+          allowedBranches.any((b) => b.id == currentBranchId);
+      if (!currentStillAllowed) {
+        nextBranch = allowedBranches.isNotEmpty ? allowedBranches.first : null;
+      }
+
+      if (nextBranch != null) {
+        AppSerumConfig().setBranchId(nextBranch.id);
+        await AppConfigManager().saveSelectedBranchId(nextBranch.id);
+      } else {
+        AppSerumConfig().setBranchId(null);
+        await AppConfigManager().clearSelectedBranchId();
+      }
+
+      emit(state.copyWith(
+        status: AppSessionStatus.authenticated,
+        currentUser: user,
+        currentBranch: nextBranch,
+        branches: allowedBranches,
+        clearBranch: nextBranch == null,
+        clearError: true,
+      ));
+    } catch (e) {
+      emit(state.copyWith(
+        errorMessage: 'No se pudo actualizar la sesión: $e',
+      ));
+    }
+  }
+
   /// Cierra la sesión activa del usuario y limpia tokens, manteniendo la instancia/negocio.
   Future<void> logout() async {
+    _tokenRefreshTimer?.cancel();
     try {
       await authRepository.logout();
     } catch (_) {}
 
     AppSerumConfig().authToken = '';
     AppSerumConfig().setBranchId(null);
+    appSettingsCubit?.reset();
 
     emit(state.copyWith(
       status: AppSessionStatus.unauthenticated,
       clearUser: true,
       clearBranch: true,
     ));
+  }
+
+  void _startTokenRefreshTimer() {
+    _tokenRefreshTimer?.cancel();
+    _tokenRefreshTimer = Timer.periodic(const Duration(minutes: 5), (_) async {
+      try {
+        await authRepository.ensureValidToken();
+      } catch (_) {
+        // Si falla, el próximo intento o el checkUser de la sesión lo resolverá.
+      }
+    });
+  }
+
+  @override
+  Future<void> close() {
+    _tokenRefreshTimer?.cancel();
+    return super.close();
   }
 }

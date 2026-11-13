@@ -77,6 +77,7 @@ serum_mobile/
 │       │   └── app_config_manager.dart # Manager de preferencias locales
 │       ├── cubits/                     # Cubits de alcance de vista y sesión
 │       │   ├── app_session_cubit/      # Sesión de usuario activo y sucursal
+│       │   ├── app_settings_cubit/     # Configuración global de solo lectura (moneda)
 │       │   ├── approvals_cubit/        # Consulta y aprobación de órdenes retenidas
 │       │   ├── order_cubit/            # Búsqueda y visor clínico de órdenes
 │       │   ├── cash_shift_cubit/       # Monitor de arqueos y turnos de caja
@@ -111,9 +112,10 @@ serum_mobile/
 │       │   ├── report/                 # Gráficos ejecutivos con fl_chart
 │       │   │   ├── view/report_screen.dart
 │       │   │   └── widgets/financial_kpi_card.dart, revenue_bar_chart.dart
-│       │   └── user/                   # Directorio y registro de usuarios
+│       │   └── user/                   # Directorio, edición y ciclo de vida de usuarios
 │       │       ├── view/user_screen.dart
-│       │       └── widgets/user_card.dart, user_form_modal.dart
+│       │       └── widgets/user_card.dart, user_form_modal.dart,
+│       │                   user_role_dropdown.dart, user_branch_selector.dart
 │       ├── tools/                      # Formateadores y calculadoras
 │       │   ├── formatters/             # Formateo de centavos a moneda, fechas, folios
 │       │   └── calculators/            # Agregaciones de totales y porcentajes
@@ -152,7 +154,7 @@ serum_mobile/
 | **Órdenes** | `/orders` | Buscador de estudios por folio y paciente, con visor modal de resultados analíticos categorizados por flags médicos. |
 | **Arqueos** | `/cash-shifts` | Monitor en vivo de turnos en sucursales, balances por método de pago (Efectivo, Tarjeta, Transferencia) y alertas de descuadre. |
 | **Reportes** | `/reports` | Gráficos con `fl_chart` de ingresos, desglose financiero, volumen de pruebas y auditoría de discrepancias. |
-| **Usuarios** | `/users` | Directorio de personal activo e inactivo con botón flotante para crear nuevos usuarios con sucursal y rol. |
+| **Usuarios** | `/users` | Directorio de personal activo e inactivo, alta y edición de colaboradores, y activación/desactivación con sucursal y rol. |
 
 ---
 
@@ -166,7 +168,7 @@ serum_mobile/
 | **`OrderMobileCubit`** | `src/cubits/order_cubit/` | Búsqueda reactiva de órdenes y visualización de snapshots clínicos con resultados. |
 | **`CashShiftMobileCubit`** | `src/cubits/cash_shift_cubit/` | Monitor de turnos de caja en sucursales, balances esperados vs declarados. |
 | **`ReportMobileCubit`** | `src/cubits/report_cubit/` | Agregación de métricas de ingresos, pruebas y auditoría financiera por rangos de fecha. |
-| **`UserMobileCubit`** | `src/cubits/user_cubit/` | Listado de colaboradores, consulta de roles/sucursales y alta de nuevos usuarios. |
+| **`UserMobileCubit`** | `src/cubits/user_cubit/` | Listado de colaboradores, consulta de roles/sucursales, alta, edición y activación/desactivación de usuarios. |
 
 ---
 
@@ -201,11 +203,15 @@ Serum Mobile inyecta los siguientes repositorios provistos por `SerumClient`:
 1. **Montos Monetarios en Centavos (`int`):**
    - Todos los precios, saldos, importes y diferencias se manejan en centavos enteros (`int`).
    - Jamás se utiliza `double` para transacciones monetarias.
-   - Formateo estándar en UI: `(cents / 100).toStringAsFixed(2)`.
+   - Formateo estándar en UI: `NumberFormatter` / `formatCentsToCurrency`; la moneda la resuelve `AppSettingsCubit` desde el backend.
 2. **Nivel de Acceso de Supervisor (`accessLevel > 3`):**
    - El acceso a Serum Mobile requiere rol de supervisor, administrador o socio (`accessLevel > 3`).
    - Si un usuario con nivel de acceso $\le 3$ (ej. cajero o recepcionista) intenta iniciar sesión, la aplicación rechaza el acceso informando que debe utilizar la terminal de ventanilla.
-3. **Flujo de Aprobación de Órdenes:**
+3. **Administración de Usuarios:**
+   - Solo administradores pueden crear, editar o activar/desactivar usuarios.
+   - El borrado no se expone en móvil; se usa desactivación (`isActive = false`).
+   - No se puede desactivar al usuario root, a uno mismo, al último administrador activo ni a un colaborador con turno de caja abierto.
+4. **Flujo de Aprobación de Órdenes:**
    - Una orden con `isBlocked == true` no puede imprimirse ni pasar a resultados en ventanilla sin aprobación previa.
    - El supervisor autoriza la orden mediante `POST /api/v1/orders/{order_id}/approve`.
    - La lista de órdenes se actualiza de inmediato mediante reactividad de Streams.

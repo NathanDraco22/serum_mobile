@@ -4,6 +4,7 @@ import 'package:serum_business/serum_business.dart';
 import 'package:serum_mobile/config/app_serum_config.dart';
 import 'package:serum_mobile/config/service_locator.dart';
 import 'package:serum_mobile/src/cubits/app_session_cubit/app_session_cubit.dart';
+import 'package:serum_mobile/src/cubits/app_settings_cubit/app_settings_cubit.dart';
 
 class ProviderContainer extends StatelessWidget {
   const ProviderContainer({super.key, required this.child});
@@ -69,12 +70,16 @@ class GlobalCubitProvider extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        BlocProvider<AppSettingsCubit>.value(
+          value: sl<AppSettingsCubit>(),
+        ),
         BlocProvider<AppSessionCubit>(
           create: (ctx) => AppSessionCubit(
             authRepository: RepositoryProvider.of<AuthRepository>(ctx),
             branchesRepository: RepositoryProvider.of<BranchesRepository>(ctx),
             usersRepository: RepositoryProvider.of<UsersRepository>(ctx),
             servinRepository: RepositoryProvider.of<ServinRepository>(ctx),
+            appSettingsCubit: sl<AppSettingsCubit>(),
           )..initSession(),
         ),
       ],

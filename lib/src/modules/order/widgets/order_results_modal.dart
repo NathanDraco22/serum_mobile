@@ -173,8 +173,7 @@ class OrderResultsModal extends StatelessWidget {
                     const EmptyStateView(
                       icon: Icons.science_outlined,
                       title: 'Pendiente de Procesamiento Analítico',
-                      message:
-                          'Las muestras aún no cuentan con resultados capturados en el banco de análisis.',
+                      message: 'Las muestras aún no cuentan con resultados capturados en el banco de análisis.',
                     )
                   else
                     Card(
@@ -189,6 +188,8 @@ class OrderResultsModal extends StatelessWidget {
                         itemBuilder: (context, index) {
                           return OrderAnalyticResultItem(
                             result: order.results[index],
+                            patientInfo: order.patientInfo,
+                            orderCreatedAt: order.createdAt,
                           );
                         },
                       ),
@@ -232,49 +233,60 @@ class OrderResultsModal extends StatelessWidget {
                           ),
                           if (order.services.isNotEmpty) ...[
                             const SizedBox(height: 4),
-                            ...order.services.map((s) => Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        'Servicio: ${s.name}',
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
+                            ...order.services.map(
+                              (s) => Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Servicio: ${s.name}',
+                                      style: const TextStyle(fontSize: 12),
                                     ),
-                                    Text(
-                                      formatCentsToCurrency(s.price),
-                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                  ),
+                                  Text(
+                                    formatCentsToCurrency(s.price),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
                                     ),
-                                  ],
-                                )),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ],
                           if (order.discounts.isNotEmpty) ...[
                             const SizedBox(height: 4),
-                            ...order.discounts.map((d) => Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        'Descuento (${d.description.isNotEmpty ? d.description : (d.isPercentage ? "${d.value}%" : "\$${d.value}")}):',
-                                        style: const TextStyle(
-                                          color: ColorPalette.error,
-                                          fontSize: 12,
-                                        ),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                    Text(
-                                      '- ${formatCentsToCurrency(d.appliedAmount)}',
+                            ...order.discounts.map(
+                              (d) => Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Descuento (${d.description.isNotEmpty ? d.description : (d.isPercentage ? "${d.value}%" : NumberFormatter.currencyFormat.format(d.value))}):',
                                       style: const TextStyle(
                                         color: ColorPalette.error,
-                                        fontWeight: FontWeight.w700,
                                         fontSize: 12,
                                       ),
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                  ],
-                                )),
+                                  ),
+                                  Text(
+                                    '- ${formatCentsToCurrency(d.appliedAmount)}',
+                                    style: const TextStyle(
+                                      color: ColorPalette.error,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ],
-                          const Divider(height: 12, thickness: 0.5, color: ColorPalette.outlineVariant),
+                          const Divider(
+                            height: 12,
+                            thickness: 0.5,
+                            color: ColorPalette.outlineVariant,
+                          ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [

@@ -17,6 +17,7 @@ void main() {
       id: 'branch_matriz',
       name: 'Sucursal Matriz',
       address: 'Calle 10 #20-30',
+      city: 'Matagalpa',
       phone: '1234567',
       createdAt: 1000,
     );
@@ -25,6 +26,7 @@ void main() {
       id: 'branch_norte',
       name: 'Sucursal Norte',
       address: 'Avenida Norte #50-10',
+      city: 'Estelí',
       phone: '7654321',
       createdAt: 2000,
     );
@@ -103,10 +105,10 @@ void main() {
       );
 
       expect(find.text('Dr. Roberto García'), findsOneWidget);
-      expect(find.text('Sucursal Matriz'), findsOneWidget);
+      expect(find.text('Sucursal Matriz - Matagalpa'), findsOneWidget);
       expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
 
-      await tester.tap(find.text('Sucursal Matriz'));
+      await tester.tap(find.text('Sucursal Matriz - Matagalpa'));
       await tester.pump();
 
       expect(tapped, isTrue);
@@ -130,11 +132,11 @@ void main() {
       );
 
       expect(find.text('Seleccionar Sucursal'), findsOneWidget);
-      expect(find.text('Sucursal Matriz'), findsOneWidget);
-      expect(find.text('Sucursal Norte'), findsOneWidget);
+      expect(find.text('Sucursal Matriz - Matagalpa'), findsOneWidget);
+      expect(find.text('Sucursal Norte - Estelí'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
 
-      await tester.tap(find.text('Sucursal Norte'));
+      await tester.tap(find.text('Sucursal Norte - Estelí'));
       await tester.pump();
 
       expect(selected?.id, equals('branch_norte'));

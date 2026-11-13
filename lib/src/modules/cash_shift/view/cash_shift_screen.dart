@@ -49,6 +49,7 @@ class _CashShiftViewState extends State<_CashShiftView> {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<CashShiftMobileCubit>();
+    final sessionCubit = context.watch<AppSessionCubit>();
 
     return BlocListener<AppSessionCubit, AppSessionState>(
       listenWhen: (prev, curr) =>
@@ -201,7 +202,17 @@ class _CashShiftViewState extends State<_CashShiftView> {
                               itemCount: state.filteredShifts.length,
                               itemBuilder: (context, index) {
                                 final shift = state.filteredShifts[index];
-                                return ShiftBreakdownCard(shift: shift);
+                                BranchInDb? branch;
+                                for (final item in sessionCubit.state.branches) {
+                                  if (item.id == shift.branchId) {
+                                    branch = item;
+                                    break;
+                                  }
+                                }
+                                return ShiftBreakdownCard(
+                                  shift: shift,
+                                  branch: branch,
+                                );
                               },
                             ),
                 );

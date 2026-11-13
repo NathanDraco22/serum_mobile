@@ -7,20 +7,31 @@ import 'package:serum_mobile/src/modules/user/widgets/user_role_dropdown.dart';
 class UserFormModal extends StatefulWidget {
   final List<RoleInDb> roles;
   final List<BranchInDb> branches;
-  final Future<bool> Function(CreateUser newUser) onSubmit;
+  final UserInDb? user;
+  final String? currentUserId;
+  final Future<String?> Function(CreateUser newUser) onCreate;
+  final Future<String?> Function(UpdateUser updateUser) onUpdate;
 
   const UserFormModal({
     super.key,
     required this.roles,
     required this.branches,
-    required this.onSubmit,
+    this.user,
+    this.currentUserId,
+    required this.onCreate,
+    required this.onUpdate,
   });
+
+  bool get isEditing => user != null;
 
   static Future<void> show(
     BuildContext context, {
     required List<RoleInDb> roles,
     required List<BranchInDb> branches,
-    required Future<bool> Function(CreateUser newUser) onSubmit,
+    UserInDb? user,
+    String? currentUserId,
+    required Future<String?> Function(CreateUser newUser) onCreate,
+    required Future<String?> Function(UpdateUser updateUser) onUpdate,
   }) {
     return showModalBottomSheet(
       context: context,
@@ -29,7 +40,10 @@ class UserFormModal extends StatefulWidget {
       builder: (ctx) => UserFormModal(
         roles: roles,
         branches: branches,
-        onSubmit: onSubmit,
+        user: user,
+        currentUserId: currentUserId,
+        onCreate: onCreate,
+        onUpdate: onUpdate,
       ),
     );
   }
@@ -50,19 +64,61 @@ class _UserFormModalState extends State<UserFormModal> {
   bool _obscurePassword = true;
   bool _isActive = true;
   bool _isLoading = false;
+  bool _showBranchError = false;
+  String? _errorMessage;
 
   RoleInDb? _selectedRole;
   final Set<String> _selectedBranchIds = {};
 
+  bool get _isEditing => widget.user != null;
+
+  bool get _isSelf =>
+      widget.user != null && widget.user!.id == widget.currentUserId;
+
   @override
   void initState() {
     super.initState();
-    if (widget.roles.isNotEmpty) {
-      _selectedRole = widget.roles.first;
+    final user = widget.user;
+
+    if (user != null) {
+      _nameCtrl.text = user.name;
+      _usernameCtrl.text = user.username;
+      _emailCtrl.text = user.email ?? '';
+      _phoneCtrl.text = user.phone ?? '';
+      _isActive = user.isActive;
+
+      final roleMatches = widget.roles.where(
+        (r) => r.name.toLowerCase() == user.role.toLowerCase(),
+      );
+      if (roleMatches.isNotEmpty) {
+        _selectedRole = roleMatches.first;
+      } else {
+        _selectedRole = RoleInDb(
+          id: '__current__',
+          name: user.role,
+          accessLevel: user.accessLevel,
+          createdAt: 0,
+        );
+      }
+
+      if (user.branches.isEmpty) {
+        _selectAllBranches();
+      } else {
+        final validIds = widget.branches.map((b) => b.id).toSet();
+        _selectedBranchIds.addAll(user.branches.where(validIds.contains));
+      }
+    } else {
+      if (widget.roles.isNotEmpty) {
+        _selectedRole = widget.roles.first;
+      }
+      _selectAllBranches();
     }
-    for (final b in widget.branches) {
-      _selectedBranchIds.add(b.id);
-    }
+  }
+
+  void _selectAllBranches() {
+    _selectedBranchIds
+      ..clear()
+      ..addAll(widget.branches.map((b) => b.id));
   }
 
   @override
@@ -78,31 +134,74 @@ class _UserFormModalState extends State<UserFormModal> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
-
-    final roleName = _selectedRole?.name ?? 'Operador';
-    final accessLevel = _selectedRole?.accessLevel ?? 3;
-
-    final newUser = CreateUser(
-      name: _nameCtrl.text.trim(),
-      username: _usernameCtrl.text.trim().toLowerCase(),
-      password: _passwordCtrl.text,
-      email: _emailCtrl.text.trim().isNotEmpty ? _emailCtrl.text.trim() : null,
-      phone: _phoneCtrl.text.trim().isNotEmpty ? _phoneCtrl.text.trim() : null,
-      role: roleName,
-      accessLevel: accessLevel,
-      branches: _selectedBranchIds.toList(),
-      isActive: _isActive,
-    );
-
-    final success = await widget.onSubmit(newUser);
-
-    if (mounted) {
-      setState(() => _isLoading = false);
-      if (success) {
-        Navigator.of(context).pop();
-      }
+    if (widget.branches.isNotEmpty && _selectedBranchIds.isEmpty) {
+      setState(() => _showBranchError = true);
+      return;
     }
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _showBranchError = false;
+    });
+
+    final role = _selectedRole;
+    final roleName = role?.name ?? 'Operador';
+    final accessLevel = role?.accessLevel ?? 3;
+
+    String? error;
+    if (_isEditing) {
+      error = await widget.onUpdate(
+        UpdateUser(
+          name: _nameCtrl.text.trim(),
+          username: _usernameCtrl.text.trim().toLowerCase(),
+          password: _passwordCtrl.text.isNotEmpty ? _passwordCtrl.text : null,
+          email: _emailCtrl.text.trim(),
+          phone: _phoneCtrl.text.trim(),
+          role: _isSelf ? null : roleName,
+          accessLevel: _isSelf ? null : accessLevel,
+          branches: _selectedBranchIds.toList(),
+          isActive: _isSelf ? null : _isActive,
+        ),
+      );
+    } else {
+      error = await widget.onCreate(
+        CreateUser(
+          name: _nameCtrl.text.trim(),
+          username: _usernameCtrl.text.trim().toLowerCase(),
+          password: _passwordCtrl.text,
+          email: _emailCtrl.text.trim().isNotEmpty
+              ? _emailCtrl.text.trim()
+              : null,
+          phone: _phoneCtrl.text.trim().isNotEmpty
+              ? _phoneCtrl.text.trim()
+              : null,
+          role: roleName,
+          accessLevel: accessLevel,
+          branches: _selectedBranchIds.toList(),
+          isActive: _isActive,
+        ),
+      );
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isLoading = false;
+      _errorMessage = error;
+    });
+    if (error == null) {
+      Navigator.of(context).pop();
+    }
+  }
+
+  String? _validateEmail(String? value) {
+    final email = value?.trim() ?? '';
+    if (email.isEmpty) return null;
+    final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+    if (!emailRegex.hasMatch(email)) {
+      return 'Correo inválido';
+    }
+    return null;
   }
 
   @override
@@ -128,7 +227,6 @@ class _UserFormModalState extends State<UserFormModal> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Drag handle
           Center(
             child: Container(
               width: 36,
@@ -140,8 +238,6 @@ class _UserFormModalState extends State<UserFormModal> {
             ),
           ),
           const SizedBox(height: 12),
-
-          // Título y Cerrar
           Row(
             children: [
               Container(
@@ -150,8 +246,10 @@ class _UserFormModalState extends State<UserFormModal> {
                   color: ColorPalette.primary.withAlpha(20),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
-                  Icons.person_add_rounded,
+                child: Icon(
+                  _isEditing
+                      ? Icons.manage_accounts_rounded
+                      : Icons.person_add_rounded,
                   color: ColorPalette.primary,
                   size: 20,
                 ),
@@ -159,7 +257,9 @@ class _UserFormModalState extends State<UserFormModal> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Alta de Nuevo Colaborador',
+                  _isEditing
+                      ? 'Editar Colaborador'
+                      : 'Alta de Nuevo Colaborador',
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w800,
                   ),
@@ -172,8 +272,6 @@ class _UserFormModalState extends State<UserFormModal> {
             ],
           ),
           const Divider(height: 16),
-
-          // Formulario con Scroll
           Flexible(
             child: SingleChildScrollView(
               child: Form(
@@ -181,6 +279,70 @@ class _UserFormModalState extends State<UserFormModal> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (_isSelf) ...[
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: ColorPalette.primary.withAlpha(15),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: ColorPalette.primary.withAlpha(45),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.info_outline_rounded,
+                              size: 18,
+                              color: ColorPalette.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Estás editando tu propia cuenta. Por seguridad no puedes cambiar tu rol ni desactivarla.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: ColorPalette.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    if (_errorMessage != null) ...[
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: ColorPalette.error.withAlpha(15),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: ColorPalette.error.withAlpha(50),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Icon(
+                              Icons.error_outline_rounded,
+                              size: 18,
+                              color: ColorPalette.error,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _errorMessage!,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: ColorPalette.error,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     TextFormField(
                       controller: _nameCtrl,
                       decoration: const InputDecoration(
@@ -189,14 +351,17 @@ class _UserFormModalState extends State<UserFormModal> {
                         hintText: 'Ej. Dra. Martha Ruiz',
                       ),
                       validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
+                        final name = value?.trim() ?? '';
+                        if (name.isEmpty) {
                           return 'Por favor ingresa el nombre';
+                        }
+                        if (name.length < 3) {
+                          return 'Mínimo 3 caracteres';
                         }
                         return null;
                       },
                     ),
                     const SizedBox(height: 12),
-
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -209,11 +374,17 @@ class _UserFormModalState extends State<UserFormModal> {
                               hintText: 'mruiz',
                             ),
                             validator: (value) {
-                              if (value == null || value.trim().isEmpty) {
+                              final username = value?.trim() ?? '';
+                              if (username.isEmpty) {
                                 return 'Requerido';
                               }
-                              if (value.trim().contains(' ')) {
+                              if (username.contains(' ')) {
                                 return 'Sin espacios';
+                              }
+                              if (!RegExp(
+                                r'^[a-zA-Z0-9._-]+$',
+                              ).hasMatch(username)) {
+                                return 'Caracteres no válidos';
                               }
                               return null;
                             },
@@ -225,8 +396,15 @@ class _UserFormModalState extends State<UserFormModal> {
                             controller: _passwordCtrl,
                             obscureText: _obscurePassword,
                             decoration: InputDecoration(
-                              labelText: 'Contraseña *',
-                              prefixIcon: const Icon(Icons.lock_outline_rounded),
+                              labelText: _isEditing
+                                  ? 'Nueva Contraseña (Opcional)'
+                                  : 'Contraseña *',
+                              hintText: _isEditing
+                                  ? 'Dejar en blanco para conservar'
+                                  : null,
+                              prefixIcon: const Icon(
+                                Icons.lock_outline_rounded,
+                              ),
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _obscurePassword
@@ -242,7 +420,12 @@ class _UserFormModalState extends State<UserFormModal> {
                               ),
                             ),
                             validator: (value) {
-                              if (value == null || value.length < 6) {
+                              if (!_isEditing && (value == null || value.isEmpty)) {
+                                return 'Requerido';
+                              }
+                              if (value != null &&
+                                  value.isNotEmpty &&
+                                  value.length < 6) {
                                 return 'Mín. 6 caracteres';
                               }
                               return null;
@@ -252,7 +435,6 @@ class _UserFormModalState extends State<UserFormModal> {
                       ],
                     ),
                     const SizedBox(height: 12),
-
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -265,6 +447,7 @@ class _UserFormModalState extends State<UserFormModal> {
                               prefixIcon: Icon(Icons.email_outlined),
                               hintText: 'mruiz@laboratorio.com',
                             ),
+                            validator: _validateEmail,
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -282,38 +465,47 @@ class _UserFormModalState extends State<UserFormModal> {
                       ],
                     ),
                     const SizedBox(height: 14),
-
-                    // Selector Modular de Rol
                     UserRoleDropdown(
                       roles: widget.roles,
                       selectedRole: _selectedRole,
-                      onChanged: (role) => setState(() => _selectedRole = role),
+                      enabled: !_isSelf,
+                      onChanged: (role) =>
+                          setState(() => _selectedRole = role),
                     ),
                     const SizedBox(height: 14),
-
-                    // Selector Modular de Sucursales
                     UserBranchSelector(
                       branches: widget.branches,
                       selectedBranchIds: _selectedBranchIds,
+                      hasError: _showBranchError,
                       onChanged: (updated) => setState(() {
-                        _selectedBranchIds.clear();
-                        _selectedBranchIds.addAll(updated);
+                        _selectedBranchIds
+                          ..clear()
+                          ..addAll(updated);
+                        if (updated.isNotEmpty) {
+                          _showBranchError = false;
+                        }
                       }),
                     ),
                     const SizedBox(height: 12),
-
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text(
-                        'Usuario Activo para Operar',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                    Material(
+                      color: Colors.transparent,
+                      child: SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Usuario Activo para Operar',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: Text(
+                          _isSelf
+                              ? 'No puedes desactivar tu propia cuenta'
+                              : 'Permitir inicio de sesión inmediato',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                        value: _isActive,
+                        onChanged: _isSelf
+                            ? null
+                            : (val) => setState(() => _isActive = val),
                       ),
-                      subtitle: const Text(
-                        'Permitir inicio de sesión inmediato',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      value: _isActive,
-                      onChanged: (val) => setState(() => _isActive = val),
                     ),
                     const SizedBox(height: 16),
                   ],
@@ -321,7 +513,6 @@ class _UserFormModalState extends State<UserFormModal> {
               ),
             ),
           ),
-
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: ColorPalette.primary,
@@ -341,9 +532,14 @@ class _UserFormModalState extends State<UserFormModal> {
                       color: Colors.white,
                     ),
                   )
-                : const Text(
-                    'Registrar Colaborador',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                : Text(
+                    _isEditing
+                        ? 'Guardar Cambios'
+                        : 'Registrar Colaborador',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
           ),
         ],

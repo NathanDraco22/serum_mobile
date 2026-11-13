@@ -22,4 +22,4 @@ Esta sección contiene la especificación funcional detallada de cada pantalla, 
 | **Órdenes y Visor Clínico** | **[ordenes_y_visor_clinico.md](ordenes_y_visor_clinico.md)** | Buscador de órdenes, expediente del paciente y visor clínico con clasificación de flags médicos (`NORMAL`, `HIGH`, `LOW`, `ABNORMAL`). |
 | **Arqueos y Turnos de Caja** | **[arqueos_y_turnos_caja.md](arqueos_y_turnos_caja.md)** | Monitor en vivo de turnos abiertos en sucursales, balances por método de pago y auditoría de discrepancias de cierre. |
 | **Reportes Ejecutivos** | **[reportes_ejecutivos.md](reportes_ejecutivos.md)** | Gráficos analíticos con `fl_chart`, rentabilidad, ingresos consolidados y auditoría financiera. |
-| **Administración de Usuarios** | **[administracion_usuarios.md](administracion_usuarios.md)** | Directorio institucional de colaboradores y modal móvil para alta de usuarios asignando rol y sucursales. |
+| **Administración de Usuarios** | **[administracion_usuarios.md](administracion_usuarios.md)** | Directorio institucional, alta y edición de colaboradores, asignación de rol/sucursales y activación/desactivación de cuentas. |

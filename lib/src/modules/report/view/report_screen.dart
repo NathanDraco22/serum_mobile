@@ -83,7 +83,7 @@ class _ReportView extends StatelessWidget {
 
     final branchTitle = selectedBranchId == null
         ? 'Todas las Sucursales'
-        : (selectedBranch?.name ?? 'Sucursal');
+        : (selectedBranch?.displayName ?? 'Sucursal');
 
     final content = BlocBuilder<ReportMobileCubit, ReportMobileState>(
       builder: (context, state) {

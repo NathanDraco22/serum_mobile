@@ -31,7 +31,10 @@ class MockOrdersRepo extends Fake implements OrdersRepository {
   }
 
   @override
-  Future<OrderInDb?> deleteOrderById(String orderId) async {
+  Future<OrderInDb?> deleteOrderById(
+    String orderId, {
+    String? reason,
+  }) async {
     lastDeletedId = orderId;
     final index = orders.indexWhere((o) => o.id == orderId);
     if (index != -1) {

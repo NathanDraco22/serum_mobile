@@ -2,7 +2,7 @@ import 'package:serum_business/serum_business.dart';
 
 enum ReportStatus { initial, loading, success, failure }
 
-enum ReportTimeFilter { today, thisWeek, thisMonth, custom }
+enum ReportTimeFilter { today, yesterday, thisWeek, thisMonth, custom }
 
 enum ReportMobileTab {
   financial,

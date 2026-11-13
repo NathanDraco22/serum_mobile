@@ -3,7 +3,7 @@ type: module
 title: Módulo — Órdenes Clínicas y Visor de Resultados
 description: Especificación de la búsqueda reactiva de órdenes médicas, expediente del paciente y visor clínico de parámetros analíticos con badges de flags de laboratorio.
 tags: [orders, clinical_results, medical_flags, lab_tests, visor, patient]
-timestamp: 2026-10-21T16:24:00Z
+timestamp: 2026-11-12T12:00:00Z
 ---
 
 # 🩺 Órdenes Clínicas y Visor de Resultados
@@ -15,7 +15,7 @@ Este módulo permite a los directores y supervisores médicos consultar el hist�
 ## 🎯 1. Objetivos del Módulo
 
 1. **Búsqueda Instantánea:** Filtrar órdenes por nombre de paciente, folio clínico o rango de fechas con debounce de 300ms.
-2. **Supervisión Médica:** Consultar el estado del procesamiento (`PENDING`, `IN_PROCESS`, `COMPLETED`).
+2. **Supervisión Médica:** Consultar el estado clínico (`PENDING`, `IN_REVIEW`, `COMPLETED`, `CANCELLED`). El filtro **En revisión** agrupa las órdenes con resultados completos que esperan la finalización explícita desde la terminal principal.
 3. **Visor Clínico Ergonómico:** Presentar los valores analíticos obtenidos comparados contra los rangos de referencia, destacando inmediatamente cualquier anomalía médica.
 
 ---
@@ -37,7 +37,7 @@ serum_mobile/lib/
 │           └── widgets/
 │               ├── order_card.dart             # Tarjeta resumen de orden
 │               ├── order_results_modal.dart    # Visor de resultados analíticos
-│               └── test_result_parameter_row.dart # Fila con valor, unidad y rango
+│               └── order_analytic_result_item.dart # Fila con valor, unidad, rango y badge
 ```
 
 ---
@@ -46,14 +46,22 @@ serum_mobile/lib/
 
 Cada parámetro de una prueba clínica procesada se visualiza con su valor reportado, unidad de medida y rango de referencia según la edad y género del paciente.
 
-El widget `MedicalFlagBadge` (`src/widgets/common/medical_flag_badge.dart`) interpreta los flags clínicos:
+`OrderAnalyticResultItem` (`src/modules/order/widgets/order_analytic_result_item.dart`) consume el pipeline `ClinicalEvaluationService` de `serum_business`, que compone `ReferenceValueResolver` y `ClinicalAlertEvaluator` para resolver la demografía, el rango aplicable y la alerta clínica. El `alertFlag` persistido en la orden se ignora: la evaluación se recalcula con el valor actual y el rango resuelto, y no se calculan `H`/`L` cuando no hay rango aplicable. Los resultados de texto libre, los numéricos no parseables **con rango resuelto** y los cualitativos sin valor esperado se reportan como `SIN EVALUAR`.
 
-| Flag Clínico | Significado | Representación Visual |
-| :--- | :--- | :--- |
-| **`NORMAL`** | Valor dentro del rango de referencia biológico. | Chip verde esmeralda sutil con texto "Normal". |
-| **`HIGH`** | Valor por encima del límite superior. | Chip ámbar/rojo con icono de flecha hacia arriba (▲ `ALTO`). |
-| **`LOW`** | Valor por debajo del límite inferior. | Chip azul/ámbar con icono de flecha hacia abajo (▼ `BAJO`). |
-| **`ABNORMAL`** | Resultado reactivo o patológico cualitativo (ej. VDRL Reactivo, Covid Positivo). | Chip rojo de alta prioridad con icono de alerta (⚠️ `ANORMAL`). |
+El widget mapea los estados semánticos del pipeline a los badges del visor:
+
+| Estado semántico (`ClinicalEvaluationStatus`) | Representación en el visor |
+| :--- | :--- |
+| `pending` | Pendiente |
+| `normal` | Normal |
+| `high` | Alto |
+| `low` | Bajo |
+| `abnormal` | Anormal |
+| `noReference` | Sin rango |
+| `noDemographics` | Sin datos |
+| `notEvaluable` | Sin evaluar |
+
+El widget `MedicalFlagBadge` (`src/widgets/common/medical_flag_badge.dart`) renderiza los badges con el color e icono correspondientes a cada estado.
 
 ### Ejemplo Visual en la Fila del Visor:
 ```

@@ -1,6 +1,7 @@
 import 'package:get_it/get_it.dart';
 import 'package:serum_business/serum_business.dart';
 import 'package:serum_mobile/src/core/app_config_manager.dart';
+import 'package:serum_mobile/src/cubits/app_settings_cubit/app_settings_cubit.dart';
 
 final sl = GetIt.instance;
 
@@ -66,5 +67,10 @@ Future<void> setupServiceLocator() async {
   );
   sl.registerLazySingleton<DoctorsRepository>(
     () => DoctorsRepository(sl<DoctorsDataSource>()),
+  );
+
+  // Cubits globales
+  sl.registerSingleton<AppSettingsCubit>(
+    AppSettingsCubit(sl<AppSettingsRepository>()),
   );
 }

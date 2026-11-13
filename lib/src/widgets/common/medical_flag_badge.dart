@@ -17,7 +17,7 @@ class MedicalFlagBadge extends StatelessWidget {
 
     Color bgColor;
     Color textColor;
-    IconData? icon;
+    IconData icon;
     String label;
 
     switch (normalized) {
@@ -28,6 +28,7 @@ class MedicalFlagBadge extends StatelessWidget {
         label = 'Normal';
         break;
       case 'HIGH':
+      case 'H':
       case 'ALTO':
         bgColor = ColorPalette.error.withAlpha(25);
         textColor = ColorPalette.error;
@@ -35,6 +36,7 @@ class MedicalFlagBadge extends StatelessWidget {
         label = 'Alto';
         break;
       case 'LOW':
+      case 'L':
       case 'BAJO':
         bgColor = const Color(0xFF0284C7).withAlpha(25);
         textColor = const Color(0xFF0284C7);
@@ -45,16 +47,48 @@ class MedicalFlagBadge extends StatelessWidget {
       case 'ANORMAL':
       case 'REACTIVO':
       case 'POSITIVO':
+      case '*':
         bgColor = const Color(0xFF7C3AED).withAlpha(25);
         textColor = const Color(0xFF7C3AED);
         icon = Icons.warning_amber_rounded;
         label = 'Anormal';
         break;
+      case 'SIN RANGO':
+      case 'SIN_RANGO':
+        bgColor = ColorPalette.surfaceContainer;
+        textColor = ColorPalette.outline;
+        icon = Icons.help_outline_rounded;
+        label = 'Sin rango';
+        break;
+      case 'SIN DATOS':
+      case 'SIN_DATOS':
+        bgColor = ColorPalette.surfaceContainer;
+        textColor = ColorPalette.outline;
+        icon = Icons.person_off_outlined;
+        label = 'Sin datos';
+        break;
+      case 'SIN EVALUAR':
+      case 'SIN_EVALUAR':
+      case 'NO EVALUABLE':
+      case 'NO_EVALUABLE':
+        bgColor = ColorPalette.surfaceContainer;
+        textColor = ColorPalette.outline;
+        icon = Icons.remove_circle_outline_rounded;
+        label = 'Sin evaluar';
+        break;
+      case 'PENDIENTE':
+      case 'PENDING':
+      case '':
+        bgColor = ColorPalette.surfaceContainer;
+        textColor = ColorPalette.outline;
+        icon = Icons.schedule_rounded;
+        label = 'Pendiente';
+        break;
       default:
         bgColor = ColorPalette.surfaceContainer;
         textColor = ColorPalette.outline;
-        icon = null;
-        label = 'Normal';
+        icon = Icons.help_outline_rounded;
+        label = normalized;
         break;
     }
 
@@ -71,10 +105,8 @@ class MedicalFlagBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[
-            Icon(icon, color: textColor, size: compact ? 12 : 14),
-            const SizedBox(width: 4),
-          ],
+          Icon(icon, color: textColor, size: compact ? 12 : 14),
+          const SizedBox(width: 4),
           Text(
             label,
             style: TextStyle(

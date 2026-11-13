@@ -38,6 +38,6 @@ Serum Mobile es la herramienta ejecutiva y de supervisión médica del ecosistem
 
 ## 🔒 4. Convenciones Críticas
 
-*   **Montos en centavos (`int`):** Formatear siempre con `(cents / 100).toStringAsFixed(2)`.
+*   **Montos en centavos (`int`):** Formatear siempre con `NumberFormatter` / `formatCentsToCurrency` (resolver global de moneda). No concatenar símbolos ni usar `toStringAsFixed(2)` para montos.
 *   **Permisos de Supervisor:** Exigir `accessLevel > 3` para aprobar órdenes o crear usuarios.
 *   **Análisis estático:** Ejecutar siempre `flutter analyze` tras cualquier modificación.

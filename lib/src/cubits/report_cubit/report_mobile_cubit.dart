@@ -48,6 +48,12 @@ class ReportMobileCubit extends Cubit<ReportMobileState> {
         endDateTime = DateTime(now.year, now.month, now.day, 23, 59, 59, 999);
         break;
 
+      case ReportTimeFilter.yesterday:
+        final yesterday = now.subtract(const Duration(days: 1));
+        startDateTime = DateTime(yesterday.year, yesterday.month, yesterday.day, 0, 0, 0);
+        endDateTime = DateTime(yesterday.year, yesterday.month, yesterday.day, 23, 59, 59, 999);
+        break;
+
       case ReportTimeFilter.thisWeek:
         final monday = now.subtract(Duration(days: now.weekday - 1));
         startDateTime = DateTime(monday.year, monday.month, monday.day, 0, 0, 0);
@@ -112,7 +118,7 @@ class ReportMobileCubit extends Cubit<ReportMobileState> {
           startDate: state.startDate,
           endDate: state.endDate,
           branchId: state.branchId,
-          limit: 10,
+          limit: 300,
         ),
         reportsRepository.getShiftsAuditReport(
           startDate: state.startDate,

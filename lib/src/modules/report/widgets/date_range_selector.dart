@@ -144,6 +144,12 @@ class DateRangeSelector extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 _FilterChip(
+                  label: 'Ayer',
+                  isSelected: activeFilter == ReportTimeFilter.yesterday,
+                  onTap: () => onFilterSelected(ReportTimeFilter.yesterday),
+                ),
+                const SizedBox(width: 8),
+                _FilterChip(
                   label: 'Esta Semana',
                   isSelected: activeFilter == ReportTimeFilter.thisWeek,
                   onTap: () => onFilterSelected(ReportTimeFilter.thisWeek),

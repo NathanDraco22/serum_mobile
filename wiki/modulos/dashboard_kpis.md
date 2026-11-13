@@ -3,7 +3,7 @@ type: module
 title: Módulo — Dashboard Ejecutivo y KPIs
 description: Especificación de la vista principal de Serum Mobile, tarjetas de métricas en tiempo real, ingresos formateados en centavos y banner de órdenes bloqueadas.
 tags: [dashboard, kpi, metrics, banner, sales, cash_shift, approvals]
-timestamp: 2026-10-21T16:22:00Z
+timestamp: 2026-11-10T12:00:00Z
 ---
 
 # 📊 Dashboard Ejecutivo y KPIs
@@ -32,6 +32,8 @@ serum_mobile/lib/src/modules/dashboard/
     ├── kpi_summary_grid.dart           # Cuadrícula adaptativa 2x2 de métricas clave
     └── active_shifts_preview.dart      # Lista horizontal de cajas abiertas por sucursal
 ```
+
+> **Sucursal Activa:** el indicador de sede del `SupervisorHeaderCard` usa `BranchInDb.displayName` para mostrar `Nombre - Ciudad` y permitir identificar la sucursal por su localidad.
 
 ---
 

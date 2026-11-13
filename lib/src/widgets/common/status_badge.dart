@@ -25,6 +25,13 @@ class StatusBadge extends StatelessWidget {
         textColor = const Color(0xFF14532D);
         label = 'Completada';
         break;
+      case 'in_review':
+      case 'en_revision':
+      case 'en_revisión':
+        bgColor = const Color(0xFFFEF3C7);
+        textColor = const Color(0xFF92400E);
+        label = 'En revisión';
+        break;
       case 'in_process':
       case 'processing':
       case 'en_proceso':
@@ -34,6 +41,9 @@ class StatusBadge extends StatelessWidget {
         break;
       case 'pending':
       case 'pendiente':
+      case 'paid':
+      case 'partiallypaid':
+      case 'partially_paid':
         bgColor = ColorPalette.warningContainer;
         textColor = const Color(0xFF78350F);
         label = 'Pendiente';

@@ -88,7 +88,7 @@ class SupervisorHeaderCard extends StatelessWidget {
   }
 
   Widget _buildBranchIndicator(ThemeData theme) {
-    final branchName = branch?.name ?? 'Sede Principal';
+    final branchName = branch?.displayName ?? 'Sede Principal';
 
     if (onTapBranch == null) {
       return Row(

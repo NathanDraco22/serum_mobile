@@ -9,18 +9,21 @@ class ShiftBreakdownCard extends StatelessWidget {
   const ShiftBreakdownCard({
     super.key,
     required this.shift,
+    this.branch,
   });
 
   final CashShiftInDb shift;
+  final BranchInDb? branch;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isOpen = shift.isOpen;
 
-    final branchName = shift.branchName?.isNotEmpty == true
-        ? shift.branchName!
-        : 'Sede Principal';
+    final branchName = branch?.displayName ??
+        (shift.branchName?.isNotEmpty == true
+            ? shift.branchName!
+            : 'Sede Principal');
 
     final cashierName = shift.userName?.isNotEmpty == true
         ? shift.userName!

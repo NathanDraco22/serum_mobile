@@ -6,21 +6,56 @@ import 'package:serum_mobile/src/widgets/common/medical_flag_badge.dart';
 /// Elemento de fila para desplegar un resultado analítico con rango de referencia y alerta médica.
 class OrderAnalyticResultItem extends StatelessWidget {
   final OrderTestResult result;
+  final PatientInfo? patientInfo;
+  final int? orderCreatedAt;
 
   const OrderAnalyticResultItem({
     super.key,
     required this.result,
+    this.patientInfo,
+    this.orderCreatedAt,
   });
 
   @override
   Widget build(BuildContext context) {
-    final hasValue = result.resultValue?.isNotEmpty == true;
+    final hasValue = result.resultValue?.trim().isNotEmpty == true;
+    final evaluation = const ClinicalEvaluationService().evaluate(
+      ClinicalEvaluationInput(
+        dateOfBirthMs: patientInfo?.dateOfBirth ?? 0,
+        explicitAgeYears: patientInfo?.explicitAge,
+        referenceDateMs: orderCreatedAt ?? 0,
+        gender: patientInfo?.gender ?? '',
+        dataType: result.dataType,
+        resultValue: result.resultValue,
+        expectedQualitativeValue: result.expectedQualitativeValue,
+        referenceValues: result.referenceValues,
+      ),
+    );
+
+    final reference = evaluation.reference;
 
     String rangeText = '';
-    if (result.referenceValues.isNotEmpty) {
-      final ref = result.referenceValues.first;
-      rangeText = '${ref.minValue} - ${ref.maxValue} ${result.unitOfMeasure}';
+    if (reference != null) {
+      final unit = result.unitOfMeasure.trim();
+      rangeText =
+          '${reference.minValue} - ${reference.maxValue}'
+          '${unit.isNotEmpty ? ' $unit' : ''}';
+    } else if (result.dataType == 'numeric') {
+      rangeText = evaluation.hasDemographics
+          ? 'Sin rango para esta edad/género'
+          : 'Sin datos demográficos';
     }
+
+    final flag = switch (evaluation.status) {
+      ClinicalEvaluationStatus.pending => 'PENDIENTE',
+      ClinicalEvaluationStatus.normal => 'NORMAL',
+      ClinicalEvaluationStatus.high => 'H',
+      ClinicalEvaluationStatus.low => 'L',
+      ClinicalEvaluationStatus.abnormal => 'ABNORMAL',
+      ClinicalEvaluationStatus.noReference => 'SIN RANGO',
+      ClinicalEvaluationStatus.noDemographics => 'SIN DATOS',
+      ClinicalEvaluationStatus.notEvaluable => 'SIN EVALUAR',
+    };
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
@@ -56,19 +91,20 @@ class OrderAnalyticResultItem extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                hasValue
-                    ? '${result.resultValue} ${result.unitOfMeasure}'
-                    : 'Pendiente',
+                hasValue ? '${result.resultValue} ${result.unitOfMeasure}' : 'Pendiente',
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
-                  color: hasValue
-                      ? ColorPalette.onSurface
-                      : ColorPalette.outline,
+                  color: hasValue ? ColorPalette.onSurface : ColorPalette.outline,
                 ),
               ),
-              const SizedBox(height: 4),
-              MedicalFlagBadge(flag: result.alertFlag, compact: true),
+              if (hasValue) ...[
+                const SizedBox(height: 4),
+                MedicalFlagBadge(
+                  flag: flag,
+                  compact: true,
+                ),
+              ],
             ],
           ),
         ],

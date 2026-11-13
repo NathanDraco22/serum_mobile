@@ -91,10 +91,23 @@ class OrderMobileCubit extends Cubit<OrderMobileState> {
   }) {
     var result = List<OrderInDb>.from(orders);
 
-    // 1. Filtro por estado
+    // 1. Filtro por estado clínico
     if (statusFilter != null && statusFilter.isNotEmpty) {
       if (statusFilter == 'blocked') {
         result = result.where((o) => o.isBlocked).toList();
+      } else if (statusFilter == 'completed') {
+        result = result.where((o) => o.isCompleted).toList();
+      } else if (statusFilter == 'in_review') {
+        result = result.where((o) => o.isInReview).toList();
+      } else if (statusFilter == 'pending') {
+        result = result
+            .where(
+              (o) =>
+                  !o.isCompleted &&
+                  !o.isInReview &&
+                  o.status.toLowerCase() != 'cancelled',
+            )
+            .toList();
       } else {
         result = result
             .where((o) => o.status.toLowerCase() == statusFilter.toLowerCase())

@@ -38,6 +38,7 @@ void main() {
 
       expect(find.text('Periodo de Análisis'), findsOneWidget);
       expect(find.text('Hoy'), findsOneWidget);
+      expect(find.text('Ayer'), findsOneWidget);
       expect(find.text('Esta Semana'), findsOneWidget);
       expect(find.text('Este Mes'), findsOneWidget);
       expect(find.text('Personalizado'), findsOneWidget);

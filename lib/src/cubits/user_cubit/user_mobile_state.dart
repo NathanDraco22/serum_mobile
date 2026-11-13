@@ -66,6 +66,8 @@ class UserMobileState {
     bool? isSubmitting,
     String? errorMessage,
     String? actionSuccessMessage,
+    bool clearError = false,
+    bool clearActionSuccess = false,
   }) {
     return UserMobileState(
       status: status ?? this.status,
@@ -77,8 +79,10 @@ class UserMobileState {
           ? null
           : (selectedRoleFilter ?? this.selectedRoleFilter),
       isSubmitting: isSubmitting ?? this.isSubmitting,
-      errorMessage: errorMessage,
-      actionSuccessMessage: actionSuccessMessage,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      actionSuccessMessage: clearActionSuccess
+          ? null
+          : (actionSuccessMessage ?? this.actionSuccessMessage),
     );
   }
 }

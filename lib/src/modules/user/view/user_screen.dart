@@ -4,12 +4,14 @@ import 'package:go_router/go_router.dart';
 import 'package:serum_business/serum_business.dart';
 import 'package:serum_mobile/config/app_router.dart';
 import 'package:serum_mobile/config/app_theme.dart';
+import 'package:serum_mobile/src/cubits/app_session_cubit/app_session_cubit.dart';
 import 'package:serum_mobile/src/cubits/user_cubit/user_mobile_cubit.dart';
 import 'package:serum_mobile/src/cubits/user_cubit/user_mobile_state.dart';
 import 'package:serum_mobile/src/modules/user/widgets/user_card.dart';
 import 'package:serum_mobile/src/modules/user/widgets/user_form_modal.dart';
 import 'package:serum_mobile/src/widgets/common/app_search_bar.dart';
 import 'package:serum_mobile/src/widgets/common/empty_state_view.dart';
+import 'package:serum_mobile/src/widgets/dialogs/confirm_action_dialog.dart';
 
 class UserScreen extends StatelessWidget {
   const UserScreen({super.key});
@@ -43,20 +45,60 @@ class _UserViewState extends State<_UserView> {
     super.dispose();
   }
 
-  void _openCreateModal(BuildContext context, UserMobileState state) {
+  void _openUserModal(
+    BuildContext context,
+    UserMobileState state, {
+    UserInDb? user,
+  }) {
     final cubit = context.read<UserMobileCubit>();
+    final sessionCubit = context.read<AppSessionCubit>();
+    final currentUserId = sessionCubit.state.currentUser?.id;
+    final editingUser = user;
+
     UserFormModal.show(
       context,
       roles: state.roles,
       branches: state.branches,
-      onSubmit: (newUser) => cubit.createUser(newUser),
+      user: editingUser,
+      currentUserId: currentUserId,
+      onCreate: (newUser) => cubit.createUser(newUser),
+      onUpdate: (update) async {
+        if (editingUser == null) {
+          return 'No se encontró el usuario a actualizar';
+        }
+        final error = await cubit.updateUser(editingUser.id, update);
+        if (error == null &&
+            editingUser.id == currentUserId &&
+            context.mounted) {
+          await sessionCubit.refreshCurrentUser();
+        }
+        return error;
+      },
     );
+  }
+
+  Future<void> _toggleActive(BuildContext context, UserInDb user) async {
+    final cubit = context.read<UserMobileCubit>();
+    if (user.isActive) {
+      final confirmed = await ConfirmActionDialog.show(
+        context,
+        title: 'Desactivar usuario',
+        message:
+            '¿Desactivar a ${user.name}? No podrá iniciar sesión ni operar en el sistema hasta que lo reactives.',
+        confirmLabel: 'Desactivar',
+        isDestructive: true,
+        icon: Icons.person_off_rounded,
+      );
+      if (!confirmed) return;
+    }
+    await cubit.setUserActive(user.id, !user.isActive);
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cubit = context.read<UserMobileCubit>();
+    final currentUserId = context.watch<AppSessionCubit>().state.currentUser?.id;
 
     return BlocConsumer<UserMobileCubit, UserMobileState>(
       listener: (context, state) {
@@ -119,7 +161,7 @@ class _UserViewState extends State<_UserView> {
               'Nuevo Usuario',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
-            onPressed: () => _openCreateModal(context, state),
+            onPressed: () => _openUserModal(context, state),
           ),
           body: RefreshIndicator(
             onRefresh: () => cubit.loadData(showLoading: false),
@@ -232,6 +274,14 @@ class _UserViewState extends State<_UserView> {
                                 return UserCard(
                                   user: user,
                                   allBranches: state.branches,
+                                  currentUserId: currentUserId,
+                                  onEdit: () => _openUserModal(
+                                    context,
+                                    state,
+                                    user: user,
+                                  ),
+                                  onToggleActive: () =>
+                                      _toggleActive(context, user),
                                 );
                               },
                             ),
