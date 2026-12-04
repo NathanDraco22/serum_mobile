@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:serum_mobile/config/app_theme.dart';
 
 /// Sección de accesos directos rápidos del panel de control de Serum Mobile.

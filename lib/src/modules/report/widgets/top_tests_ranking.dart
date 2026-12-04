@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:serum_business/serum_business.dart';
 import 'package:serum_mobile/config/app_theme.dart';
 import 'package:serum_mobile/src/tools/formatters/currency_formatter.dart';
@@ -73,7 +73,7 @@ class TopTestsRanking extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Pruebas y Perfiles Más Demandados',
+                  'Pruebas y Perfiles Solicitados',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                     color: ColorPalette.onSurface,

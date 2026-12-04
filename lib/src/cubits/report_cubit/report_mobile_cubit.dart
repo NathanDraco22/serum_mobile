@@ -6,6 +6,9 @@ import 'package:serum_mobile/src/cubits/report_cubit/report_mobile_state.dart';
 class ReportMobileCubit extends Cubit<ReportMobileState> {
   final ReportsRepository reportsRepository;
 
+  /// El backend interpreta `limit <= 0` como "sin límite".
+  static const int _noLimit = 0;
+
   ReportMobileCubit({
     required this.reportsRepository,
     String? initialBranchId,
@@ -118,7 +121,7 @@ class ReportMobileCubit extends Cubit<ReportMobileState> {
           startDate: state.startDate,
           endDate: state.endDate,
           branchId: state.branchId,
-          limit: 300,
+          limit: _noLimit,
         ),
         reportsRepository.getShiftsAuditReport(
           startDate: state.startDate,
@@ -129,7 +132,7 @@ class ReportMobileCubit extends Cubit<ReportMobileState> {
           startDate: state.startDate,
           endDate: state.endDate,
           branchId: state.branchId,
-          limit: 10,
+          limit: _noLimit,
         ),
         reportsRepository.getPendingBalancesReport(
           startDate: state.startDate,

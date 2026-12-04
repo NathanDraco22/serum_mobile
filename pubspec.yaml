@@ -32,9 +32,11 @@ dependencies:
   intl: ^0.20.3
   cupertino_icons: ^1.0.8
   fl_chart: ^1.2.0
-  google_fonts: ^8.2.1
+  google_fonts: ^9.0.0
   cached_network_image: ^4.0.4
 
+  material_ui: any
+  cupertino_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:serum_business/serum_business.dart';
@@ -279,7 +279,7 @@ class _ReportView extends StatelessWidget {
   ) {
     final tabs = [
       (ReportMobileTab.financial, 'Finanzas', Icons.monetization_on_outlined),
-      (ReportMobileTab.topDoctors, 'Top Médicos', Icons.person_search_outlined),
+      (ReportMobileTab.topDoctors, 'Médicos', Icons.person_search_outlined),
       (ReportMobileTab.labTestsVolume, 'Exámenes', Icons.science_outlined),
       (ReportMobileTab.pendingBalances, 'Saldos', Icons.pending_actions_outlined),
       (ReportMobileTab.shiftsAudit, 'Turnos Caja', Icons.security_outlined),

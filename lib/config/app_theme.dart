@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Paleta de colores clínicos para Serum Mobile basada en AppColor.md y SUPER_PROMPT.md.

@@ -1,5 +1,5 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:serum_business/serum_business.dart';
@@ -166,7 +166,7 @@ void main() {
 
     // 4. Pestañas de Reportes
     expect(find.text('Finanzas'), findsOneWidget);
-    expect(find.text('Top Médicos'), findsOneWidget);
+    expect(find.text('Médicos'), findsOneWidget);
     expect(find.text('Exámenes'), findsOneWidget);
     expect(find.text('Saldos'), findsOneWidget);
     expect(find.text('Turnos Caja'), findsOneWidget);

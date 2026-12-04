@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:serum_mobile/config/app_theme.dart';
 
 /// Diálogo universal de confirmación para acciones críticas o destructivas.

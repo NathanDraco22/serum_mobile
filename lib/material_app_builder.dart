@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Builder global que controla el escalado de tipografía con clamp
 /// para prevenir desbordamientos visuales en pantallas móviles de alta densidad.

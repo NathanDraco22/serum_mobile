@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:serum_business/serum_business.dart';
 import 'package:serum_mobile/config/app_theme.dart';
 import 'package:serum_mobile/src/tools/formatters/currency_formatter.dart';
@@ -80,14 +80,14 @@ class TopDoctorsRankingCard extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Top Médicos Remitentes',
+                  'Médicos Remitentes',
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
               ),
               Text(
-                'Top ${doctors.length}',
+                '${doctors.length} médicos',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: ColorPalette.onSurfaceVariant,
                 ),
