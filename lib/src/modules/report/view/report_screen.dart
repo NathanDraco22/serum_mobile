@@ -8,6 +8,7 @@ import 'package:serum_mobile/src/cubits/app_session_cubit/app_session_cubit.dart
 import 'package:serum_mobile/src/cubits/report_cubit/report_mobile_cubit.dart';
 import 'package:serum_mobile/src/cubits/report_cubit/report_mobile_state.dart';
 import 'package:serum_mobile/src/modules/report/widgets/date_range_selector.dart';
+import 'package:serum_mobile/src/modules/report/widgets/doctors_without_orders_card.dart';
 import 'package:serum_mobile/src/modules/report/widgets/financial_kpis_section.dart';
 import 'package:serum_mobile/src/modules/report/widgets/payment_methods_chart.dart';
 import 'package:serum_mobile/src/modules/report/widgets/pending_balances_card.dart';
@@ -280,6 +281,7 @@ class _ReportView extends StatelessWidget {
     final tabs = [
       (ReportMobileTab.financial, 'Finanzas', Icons.monetization_on_outlined),
       (ReportMobileTab.topDoctors, 'Médicos', Icons.person_search_outlined),
+      (ReportMobileTab.doctorsWithoutOrders, 'Sin Órdenes', Icons.person_off_outlined),
       (ReportMobileTab.labTestsVolume, 'Exámenes', Icons.science_outlined),
       (ReportMobileTab.pendingBalances, 'Saldos', Icons.pending_actions_outlined),
       (ReportMobileTab.shiftsAudit, 'Turnos Caja', Icons.security_outlined),
@@ -346,6 +348,14 @@ class _ReportView extends StatelessWidget {
         }
         return TopDoctorsRankingCard(
           doctors: state.topDoctorsReport!.summary.topDoctors,
+        );
+
+      case ReportMobileTab.doctorsWithoutOrders:
+        if (state.doctorsWithoutOrdersReport == null) {
+          return const Center(child: Text('Sin datos de médicos sin órdenes'));
+        }
+        return DoctorsWithoutOrdersCard(
+          doctors: state.doctorsWithoutOrdersReport!.summary.doctors,
         );
 
       case ReportMobileTab.labTestsVolume:

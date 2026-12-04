@@ -20,6 +20,7 @@ class ReportMobileCubit extends Cubit<ReportMobileState> {
     emit(state.copyWith(
       branchId: branchId,
       clearBranchId: branchId == null,
+      clearReports: true,
     ));
     loadReports();
   }
@@ -99,9 +100,24 @@ class ReportMobileCubit extends Cubit<ReportMobileState> {
       timeFilter: filter,
       startDate: startDateTime.millisecondsSinceEpoch,
       endDate: endDateTime.millisecondsSinceEpoch,
+      clearReports: true,
     ));
 
     loadReports();
+  }
+
+  Future<T?> _tryLoad<T>(
+    Future<T> Function() loader,
+    String label,
+    List<String> errors,
+  ) async {
+    try {
+      return await loader();
+    } catch (e, stack) {
+      debugPrint('[ReportMobileCubit] Error en $label: $e\n$stack');
+      errors.add('$label: $e');
+      return null;
+    }
   }
 
   Future<void> loadReports() async {
@@ -110,51 +126,95 @@ class ReportMobileCubit extends Cubit<ReportMobileState> {
       errorMessage: null,
     ));
 
-    try {
-      final results = await Future.wait([
-        reportsRepository.getFinancialReport(
-          startDate: state.startDate,
-          endDate: state.endDate,
-          branchId: state.branchId,
-        ),
-        reportsRepository.getLabTestsVolumeReport(
-          startDate: state.startDate,
-          endDate: state.endDate,
-          branchId: state.branchId,
-          limit: _noLimit,
-        ),
-        reportsRepository.getShiftsAuditReport(
-          startDate: state.startDate,
-          endDate: state.endDate,
-          branchId: state.branchId,
-        ),
-        reportsRepository.getTopDoctorsReport(
-          startDate: state.startDate,
-          endDate: state.endDate,
-          branchId: state.branchId,
-          limit: _noLimit,
-        ),
-        reportsRepository.getPendingBalancesReport(
-          startDate: state.startDate,
-          endDate: state.endDate,
-          branchId: state.branchId,
-        ),
-      ]);
+    final errors = <String>[];
+    final financialFuture = _tryLoad(
+      () => reportsRepository.getFinancialReport(
+        startDate: state.startDate,
+        endDate: state.endDate,
+        branchId: state.branchId,
+      ),
+      'Finanzas',
+      errors,
+    );
+    final volumeFuture = _tryLoad(
+      () => reportsRepository.getLabTestsVolumeReport(
+        startDate: state.startDate,
+        endDate: state.endDate,
+        branchId: state.branchId,
+        limit: _noLimit,
+      ),
+      'Exámenes',
+      errors,
+    );
+    final shiftsFuture = _tryLoad(
+      () => reportsRepository.getShiftsAuditReport(
+        startDate: state.startDate,
+        endDate: state.endDate,
+        branchId: state.branchId,
+      ),
+      'Turnos',
+      errors,
+    );
+    final topDoctorsFuture = _tryLoad(
+      () => reportsRepository.getTopDoctorsReport(
+        startDate: state.startDate,
+        endDate: state.endDate,
+        branchId: state.branchId,
+        limit: _noLimit,
+      ),
+      'Top Médicos',
+      errors,
+    );
+    final pendingFuture = _tryLoad(
+      () => reportsRepository.getPendingBalancesReport(
+        startDate: state.startDate,
+        endDate: state.endDate,
+        branchId: state.branchId,
+      ),
+      'Saldos',
+      errors,
+    );
+    final inactiveDoctorsFuture = _tryLoad(
+      () => reportsRepository.getDoctorsWithoutOrdersReport(
+        startDate: state.startDate,
+        endDate: state.endDate,
+        branchId: state.branchId,
+      ),
+      'Médicos sin Órdenes',
+      errors,
+    );
 
-      emit(state.copyWith(
-        status: ReportStatus.success,
-        financialReport: results[0] as FinancialReportResponse,
-        volumeReport: results[1] as LabTestsVolumeReportResponse,
-        shiftsReport: results[2] as ShiftsAuditReportResponse,
-        topDoctorsReport: results[3] as TopDoctorsReportResponse,
-        pendingBalancesReport: results[4] as PendingBalancesReportResponse,
-      ));
-    } catch (e, stack) {
-      debugPrint('[ReportMobileCubit] Error al cargar reportes: $e\n$stack');
+    final financial = await financialFuture;
+    final volume = await volumeFuture;
+    final shifts = await shiftsFuture;
+    final topDoctors = await topDoctorsFuture;
+    final pending = await pendingFuture;
+    final inactiveDoctors = await inactiveDoctorsFuture;
+
+    final anySucceeded =
+        financial != null ||
+        volume != null ||
+        shifts != null ||
+        topDoctors != null ||
+        pending != null ||
+        inactiveDoctors != null;
+
+    if (!anySucceeded) {
       emit(state.copyWith(
         status: ReportStatus.failure,
-        errorMessage: 'Error al consultar reportes: $e',
+        errorMessage: 'Error al consultar reportes: ${errors.join(' | ')}',
       ));
+      return;
     }
+
+    emit(state.copyWith(
+      status: ReportStatus.success,
+      financialReport: financial,
+      volumeReport: volume,
+      shiftsReport: shifts,
+      topDoctorsReport: topDoctors,
+      pendingBalancesReport: pending,
+      doctorsWithoutOrdersReport: inactiveDoctors,
+    ));
   }
 }

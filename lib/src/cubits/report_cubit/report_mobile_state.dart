@@ -7,6 +7,7 @@ enum ReportTimeFilter { today, yesterday, thisWeek, thisMonth, custom }
 enum ReportMobileTab {
   financial,
   topDoctors,
+  doctorsWithoutOrders,
   labTestsVolume,
   pendingBalances,
   shiftsAudit,
@@ -21,6 +22,7 @@ class ReportMobileState {
   final String? branchId; // null = Todas las sucursales
   final FinancialReportResponse? financialReport;
   final TopDoctorsReportResponse? topDoctorsReport;
+  final DoctorsWithoutOrdersReportResponse? doctorsWithoutOrdersReport;
   final LabTestsVolumeReportResponse? volumeReport;
   final PendingBalancesReportResponse? pendingBalancesReport;
   final ShiftsAuditReportResponse? shiftsReport;
@@ -35,6 +37,7 @@ class ReportMobileState {
     this.branchId,
     this.financialReport,
     this.topDoctorsReport,
+    this.doctorsWithoutOrdersReport,
     this.volumeReport,
     this.pendingBalancesReport,
     this.shiftsReport,
@@ -45,6 +48,7 @@ class ReportMobileState {
   bool get hasData =>
       financialReport != null ||
       topDoctorsReport != null ||
+      doctorsWithoutOrdersReport != null ||
       volumeReport != null ||
       pendingBalancesReport != null ||
       shiftsReport != null;
@@ -55,6 +59,8 @@ class ReportMobileState {
         return financialReport != null;
       case ReportMobileTab.topDoctors:
         return topDoctorsReport != null;
+      case ReportMobileTab.doctorsWithoutOrders:
+        return doctorsWithoutOrdersReport != null;
       case ReportMobileTab.labTestsVolume:
         return volumeReport != null;
       case ReportMobileTab.pendingBalances:
@@ -72,8 +78,10 @@ class ReportMobileState {
     int? endDate,
     String? branchId,
     bool clearBranchId = false,
+    bool clearReports = false,
     FinancialReportResponse? financialReport,
     TopDoctorsReportResponse? topDoctorsReport,
+    DoctorsWithoutOrdersReportResponse? doctorsWithoutOrdersReport,
     LabTestsVolumeReportResponse? volumeReport,
     PendingBalancesReportResponse? pendingBalancesReport,
     ShiftsAuditReportResponse? shiftsReport,
@@ -86,12 +94,18 @@ class ReportMobileState {
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
       branchId: clearBranchId ? null : (branchId ?? this.branchId),
-      financialReport: financialReport ?? this.financialReport,
-      topDoctorsReport: topDoctorsReport ?? this.topDoctorsReport,
-      volumeReport: volumeReport ?? this.volumeReport,
-      pendingBalancesReport:
-          pendingBalancesReport ?? this.pendingBalancesReport,
-      shiftsReport: shiftsReport ?? this.shiftsReport,
+      financialReport:
+          clearReports ? null : (financialReport ?? this.financialReport),
+      topDoctorsReport:
+          clearReports ? null : (topDoctorsReport ?? this.topDoctorsReport),
+      doctorsWithoutOrdersReport: clearReports
+          ? null
+          : (doctorsWithoutOrdersReport ?? this.doctorsWithoutOrdersReport),
+      volumeReport: clearReports ? null : (volumeReport ?? this.volumeReport),
+      pendingBalancesReport: clearReports
+          ? null
+          : (pendingBalancesReport ?? this.pendingBalancesReport),
+      shiftsReport: clearReports ? null : (shiftsReport ?? this.shiftsReport),
       errorMessage: errorMessage ?? this.errorMessage,
     );
   }
